@@ -1,0 +1,12 @@
+{
+  "name": "voxodon-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "Voxodon for the web: Mastodon, read to you like a friend would.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "node tools/mock-server.mjs"
+  }
+}

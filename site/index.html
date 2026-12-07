@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Voxodon Web. Copyright (c) 2026 William D'angelo (Furball). PolyForm Noncommercial 1.0.0. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' https:; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Mastodon, read to you like a friend would. Made for blind and low-vision people.">
+  <title>Voxodon - Mastodon, read to you</title>
+  <link rel="icon" type="image/png" href="./icon-32.png">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="stylesheet" href="./css/app.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" id="skip">Skip to content</a>
+  <header>
+    <p class="brand">Voxodon</p>
+    <nav id="nav" aria-label="Voxodon"></nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p>Voxodon needs JavaScript to run.</p></noscript>
+  </main>
+  <p class="sr-only" id="status" role="status"></p>
+  <p class="sr-only" id="alert" role="alert"></p>
+</body>
+</html>

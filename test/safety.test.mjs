@@ -25,6 +25,13 @@ test('encoded markup stays text', () => {
   assert.equal(plain('<p>&lt;b onclick=1&gt; &amp;lt; &#128512;</p>'), '<b onclick=1> &lt; 😀');
 });
 
+test('both hosting setups send the same security headers', () => {
+  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+  const apache = [...read('.htaccess').matchAll(/Header always set (\S+) "([^"]*)"/g)].map((m) => `${m[1]}: ${m[2]}`);
+  const pages = read('_headers').split('\n').filter((line) => line.startsWith('  ')).map((line) => line.trim());
+  assert.deepEqual(pages, apache);
+});
+
 test('no code turns strings into HTML or code', () => {
   const dir = new URL('../site/js/', import.meta.url);
   for (const file of readdirSync(dir)) {

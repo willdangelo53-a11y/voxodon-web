@@ -69,8 +69,8 @@ Upload the **contents** of `site/` to the root of a website with HTTPS. There is
 
 - **Give it its own origin**, such as a subdomain used for nothing else. Pages that share an
   origin share browser storage, including the sign-in.
-- **Include `.htaccess`** (a hidden file). It sets the security headers on Apache hosting. On other
-  hosts, set the same headers there.
+- **Security headers:** on Apache hosting, include `.htaccess` (a hidden file). Cloudflare Pages
+  reads `_headers` instead (upload `site/` as it is). On other hosts, set the same headers there.
 - The host will see visitors' IP addresses; `privacy.html` says so.
 - Moving to a new address later signs everyone out.
 

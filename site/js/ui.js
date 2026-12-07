@@ -8,6 +8,9 @@ import { play } from './sounds.js';
 import { speak, stop } from './voice.js';
 
 /** el('button', { class: 'x', onclick: fn }, 'Label') */
+/** True on a phone or tablet with no mouse, where instructions should say tap, not press. */
+export const touch = () => globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches === true;
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(props)) {
@@ -108,6 +111,6 @@ export function confirmAction(title, detail, yes, no = 'Cancel') {
           el('button', { type: 'button', class: 'primary', onclick: () => done(true) }, yes)),
       ];
     }, { onDismiss: (close) => { close(); resolve(false); } });
-    if (settings.voice) speak([{ text: `${title} ${detail ?? ''} ${no} is selected. Press Tab for ${yes}.` }]);
+    if (settings.voice) speak([{ text: `${title} ${detail ?? ''}${touch() ? '' : ` ${no} is selected. Press Tab for ${yes}.`}` }]);
   });
 }

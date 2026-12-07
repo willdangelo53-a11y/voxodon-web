@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0. See LICENSE.md and NOTICE.
 
 // The first-run tutorial, as on iPhone: the real post list with three pretend posts. Each step is
-// spoken and shown, and moves on when the key is pressed, with a sound for each success.
+// spoken and shown, and moves on when the key is pressed (or, on a touch screen, the button is
+// tapped), with a sound for each success.
 // Nothing in practice is real or sent anywhere; it can be repeated from Settings.
 
 import { play } from './sounds.js';
 import * as voice from './voice.js';
-import { el, announce } from './ui.js';
+import { el, announce, touch } from './ui.js';
 import { article, readAloud } from './posts.js';
 
 export const PRACTICED = 'voxodon.practiced';
@@ -23,6 +24,14 @@ const STEPS = [
   ['boost', 'Press B to boost it, which shares it with the people who follow you.'],
   ['autoOff', 'Last one. Press A to start auto reading, which reads post after post for you. Press A again to stop.'],
   [null, "That's it, you're ready! N writes a new post, R replies, and question mark lists every key. You can practice again from Settings. Press Enter to go to your timeline."],
+];
+
+// A phone has no keys, so these use the buttons on the first post.
+const TOUCH_STEPS = [
+  ['favourite', "Welcome to Voxodon! This is a short practice with pretend posts, so nothing you do here is real. You'll hear a happy sound each time you get it right. If you use a screen reader, tap the button that turns my voice off. Swipe up or down to move through posts. First, on the first post, tap Like."],
+  ['boost', 'Liked! Rising sounds mean something worked. Now tap Boost, which shares the post with the people who follow you.'],
+  ['listen', 'Boosted. Last one. Tap Read it to me to hear the post.'],
+  [null, "That's it, you're ready! Write a post is at the top of the page, and every post has its own buttons. You can practice again from Settings. Tap Finish practice to go to your timeline."],
 ];
 
 export function practicePosts(now = Date.now()) {
@@ -48,12 +57,14 @@ const pretend = { practice: true, me: null, screen: { name: 'practice' }, client
 
 /** Draws the practice screen. Returns its items, and a function that takes it down again. */
 export function showPractice(main, { finish, voiceButton }) {
-  let step = -1; // not begun: a browser makes no sound until a key is pressed
+  let step = -1; // not begun: a browser makes no sound until a key is pressed or the screen tapped
+  const onTouch = touch();
+  const steps = onTouch ? TOUCH_STEPS : STEPS;
   const listening = new AbortController();
   const items = practicePosts().map((status) => ({ kind: 'status', status }));
   const list = el('div', { id: 'list' }, ...items.map((item) => article(item, pretend)));
   const text = el('p', { id: 'instruction', class: 'instruction' },
-    'A short practice with pretend posts. Press Enter to begin, or S to skip.');
+    `A short practice with pretend posts. ${onTouch ? 'Tap Begin practice, or Skip practice.' : 'Press Enter to begin, or S to skip.'}`);
   const begin = el('button', { type: 'button', class: 'primary', onclick: () => go(0) }, 'Begin practice');
   const again = el('button', { type: 'button', onclick: () => say() }, 'Hear that again');
   const next = el('button', { type: 'button', onclick: () => go(step + 1) }, 'Skip this step');
@@ -67,19 +78,26 @@ export function showPractice(main, { finish, voiceButton }) {
   }
 
   function go(to) {
-    if (to >= STEPS.length) { finish(); return; }
+    if (to >= steps.length) { finish(); return; }
     const first = step < 0;
     step = to;
-    text.textContent = STEPS[step][1];
+    text.textContent = steps[step][1];
     if (first) {
       begin.replaceWith(again, next);
-      list.firstElementChild.focus();
+      if (onTouch) again.focus({ preventScroll: true });
+      else list.firstElementChild.focus();
     }
-    if (!STEPS[step][0]) {
+    if (!steps[step][0]) {
       next.remove();
       leave.textContent = 'Finish practice';
     }
     say();
+    show();
+  }
+
+  // On a small screen, bring each new step into view.
+  function show() {
+    if (onTouch) text.scrollIntoView({ block: 'start' });
   }
 
   main.addEventListener('vox:did', (event) => {
@@ -87,12 +105,13 @@ export function showPractice(main, { finish, voiceButton }) {
     const hearPost = (after) => {
       if (section) readAloud(section, section.item, pretend, after);
     };
-    if (step < 0 || STEPS[step][0] !== what) return;
+    if (step < 0 || steps[step][0] !== what) return;
     play('sent');
     step += 1;
-    text.textContent = STEPS[step][1];
-    if (!STEPS[step][0]) { next.remove(); leave.textContent = 'Finish practice'; }
+    text.textContent = steps[step][1];
+    if (!steps[step][0]) { next.remove(); leave.textContent = 'Finish practice'; }
     announce(text.textContent, { aloud: false });
+    show();
     // Moving or listening reads the post first, then the next step.
     if (section && ['next', 'previous', 'listen'].includes(what) && voice.on()) hearPost(() => voice.speak([{ text: text.textContent }]));
     else voice.speak([{ text: text.textContent }]);
@@ -106,7 +125,7 @@ export function showPractice(main, { finish, voiceButton }) {
     if (key === 'enter' && !event.target.closest?.('button, a')) {
       event.preventDefault();
       if (step < 0) go(0);
-      else if (!STEPS[step][0]) finish();
+      else if (!steps[step][0]) finish();
     }
   }, { signal: listening.signal });
 

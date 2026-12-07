@@ -19,7 +19,7 @@ Created by **William D'angelo (Furball)**. Free to use, change and share for any
 - Like, boost, bookmark, reply, write, follow; mute, block and report, each confirmed first
 - Speaks from the start, naming buttons and fields as you Tab to them, with sounds too; screen reader users press M to turn the
   voice off
-- A short spoken practice with pretend posts the first time, repeatable from Settings
+- A short spoken practice with pretend posts the first time, repeatable from Settings; on a phone it uses taps instead of keys
 - Works by keyboard and screen reader
 - Dark and light, text up to double size, Atkinson Hyperlegible, no moving parts
 

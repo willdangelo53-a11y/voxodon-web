@@ -7,7 +7,7 @@ import * as api from './api.js';
 import { settings, set, apply } from './settings.js';
 import { play, CUES } from './sounds.js';
 import * as voice from './voice.js';
-import { el, outside, announce, failed, dialog, uid, describe, CONTROLS } from './ui.js';
+import { el, outside, announce, failed, dialog, uid, describe, CONTROLS, touch } from './ui.js';
 import { article, redraw, change, reveal, readAloud, scriptFor, keyOf, accountOf, nameOf } from './posts.js';
 import { compose } from './compose.js';
 import { showPractice, PRACTICED, PRACTICE_KEYS } from './practice.js';
@@ -289,7 +289,7 @@ const did = (what, section) => main.dispatchEvent(new CustomEvent('vox:did', { d
 // ---- The voice, and the tutorial ---------------------------------------------
 
 // The M key only works once you're signed in (before that you're typing).
-const voiceLabel = () => `Turn Voxodon's voice ${settings.voice ? 'off' : 'on'}${app.session ? ' (M)' : ''}`;
+const voiceLabel = () => `Turn Voxodon's voice ${settings.voice ? 'off' : 'on'}${app.session && !touch() ? ' (M)' : ''}`;
 
 function toggleVoice() {
   stopAuto(false);
@@ -530,7 +530,7 @@ function select(label, name, options, convert = (v) => v) {
 function voiceSettings() {
   const list = voice.voices();
   const box = el('fieldset', { id: 'voice-settings' }, el('legend', {}, "Voxodon's own voice"));
-  box.append(el('p', {}, 'Voxodon speaks unless you turn it off. If you use a screen reader, turn it off here or press M, so they do not talk over each other.'));
+  box.append(el('p', {}, `Voxodon speaks unless you turn it off. If you use a screen reader, turn it off here${touch() ? '' : ' or press M'}, so they do not talk over each other.`));
   if (!list.length) {
     box.append(el('p', {}, 'This browser has no voice that works entirely on your device, so Voxodon stays quiet.'));
     return box;
@@ -599,7 +599,7 @@ function showSignIn(message) {
       }
       button.disabled = true;
       problem.textContent = '';
-      announce(`Next, the sign-in page of ${host} opens. It asks for your email and password, then asks you to allow Voxodon. Voxodon can't speak on that page. When you come back, press Enter.`);
+      announce(`Next, the sign-in page of ${host} opens. It asks for your email and password, then asks you to allow Voxodon. Voxodon can't speak on that page. When you come back, ${touch() ? 'tap the screen' : 'press Enter'}.`);
       try {
         await heard(); // let the warning finish before the page changes
         await api.beginSignIn(host, stay.checked);
@@ -629,7 +629,10 @@ function showSignIn(message) {
     el('p', {}, el('a', { href: './privacy.html' }, 'Privacy'), ' · ', outside(KOFI, 'Support Voxodon on Ko-fi')));
   if (settings.voice) {
     server.focus();
-    voice.speak([{ text: "Welcome to Voxodon. I read Mastodon to you. If you use a screen reader, press Shift Tab, then Enter, to turn my voice off. Otherwise, type your server's name, such as mastodon dot social, and press Enter." }]);
+    const [quiet, send] = touch()
+      ? ['use the button above the server field', 'tap Sign in']
+      : ['press Shift Tab, then Enter,', 'press Enter'];
+    voice.speak([{ text: `Welcome to Voxodon. I read Mastodon to you. If you use a screen reader, ${quiet} to turn my voice off. Otherwise, type your server's name, such as mastodon dot social, and ${send}.` }]);
   }
 }
 

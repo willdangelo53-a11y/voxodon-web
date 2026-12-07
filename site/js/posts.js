@@ -199,10 +199,9 @@ function actions(section, item, app) {
 
   button('listen', 'Read it to me', () => {
     if (!settings.voice) announce("Voxodon's voice is off. You can turn it on in Settings.");
-    else {
-      readAloud(section, section.item, app);
-      section.dispatchEvent(new CustomEvent('vox:did', { bubbles: true, detail: { what: 'listen', section } }));
-    }
+    else readAloud(section, section.item, app);
+    // Reported with the voice off too, so the practice step never gets stuck.
+    section.dispatchEvent(new CustomEvent('vox:did', { bubbles: true, detail: { what: 'listen', section } }));
   });
   return row;
 }

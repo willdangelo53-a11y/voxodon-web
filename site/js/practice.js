@@ -34,6 +34,18 @@ const TOUCH_STEPS = [
   [null, "That's it, you're ready! Write a post is at the top of the page, and every post has its own buttons. You can practice again from Settings. Tap Finish practice to go to your timeline."],
 ];
 
+// With swiping on, the same lessons as the iPhone app.
+const SWIPE_STEPS = [
+  ['next', "Welcome to Voxodon! This is a short practice with pretend posts, so nothing you do here is real. You'll hear a happy sound each time you get it right. If you use a screen reader, choose Use the normal page, at the top. First, swipe up to go to the next post."],
+  ['previous', 'Nice. Swipe down to go back.'],
+  ['favourite', 'Now double tap to like this post. The big button at the bottom does the same.'],
+  ['zone:actions', "Liked! Rising sounds mean something worked. Next, swipe right to get to this post's actions."],
+  ['actionStep', 'These are the things you can do with a post: like, boost, bookmark and more. Swipe up to hear the next one.'],
+  ['zone:menu', 'Swipe right once more for the menu.'],
+  ['auto', 'Last one. Double tap with two fingers to start auto reading, which reads post after post for you. Do it again any time to stop.'],
+  [null, "That's it, you're ready! Touch and hold a post to reply, and swipe right with two fingers to go back. You can practice again from Settings. Now, in the menu, double tap Finish practice, or press the button at the bottom."],
+];
+
 export function practicePosts(now = Date.now()) {
   const person = (id, username, display_name) => ({ id, username, acct: `${username}@voxodon.example`, display_name });
   const guide = person('practice-guide', 'guide', 'Voxodon Guide');
@@ -56,10 +68,10 @@ export function practicePosts(now = Date.now()) {
 const pretend = { practice: true, me: null, screen: { name: 'practice' }, client: { change: async () => {} } };
 
 /** Draws the practice screen. Returns its items, and a function that takes it down again. */
-export function showPractice(main, { finish, voiceButton }) {
+export function showPractice(main, { finish, voiceButton, swipe = false }) {
   let step = -1; // not begun: a browser makes no sound until a key is pressed or the screen tapped
   const onTouch = touch();
-  const steps = onTouch ? TOUCH_STEPS : STEPS;
+  const steps = swipe ? SWIPE_STEPS : onTouch ? TOUCH_STEPS : STEPS;
   const listening = new AbortController();
   const items = practicePosts().map((status) => ({ kind: 'status', status }));
   const list = el('div', { id: 'list' }, ...items.map((item) => article(item, pretend)));
@@ -101,11 +113,12 @@ export function showPractice(main, { finish, voiceButton }) {
   }
 
   main.addEventListener('vox:did', (event) => {
-    const { what, section } = event.detail;
+    const { what, section, read } = event.detail;
     const hearPost = (after) => {
       if (section) readAloud(section, section.item, pretend, after);
     };
     if (step < 0 || steps[step][0] !== what) return;
+    event.preventDefault(); // the swipe screen leaves the speaking to us
     play('sent');
     step += 1;
     text.textContent = steps[step][1];
@@ -113,8 +126,10 @@ export function showPractice(main, { finish, voiceButton }) {
     announce(text.textContent, { aloud: false });
     show();
     // Moving or listening reads the post first, then the next step.
-    if (section && ['next', 'previous', 'listen'].includes(what) && voice.on()) hearPost(() => voice.speak([{ text: text.textContent }]));
-    else voice.speak([{ text: text.textContent }]);
+    const instruction = () => voice.speak([{ text: text.textContent }]);
+    if (read && voice.on()) read(instruction);
+    else if (section && ['next', 'previous', 'listen'].includes(what) && voice.on()) hearPost(instruction);
+    else instruction();
   }, { signal: listening.signal });
 
   document.addEventListener('keydown', (event) => {
@@ -131,5 +146,5 @@ export function showPractice(main, { finish, voiceButton }) {
 
   begin.focus();
   voice.speak([{ text: text.textContent }]);
-  return { items, end: () => listening.abort() };
+  return { items, say, begin: () => go(0), end: () => listening.abort() };
 }

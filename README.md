@@ -19,7 +19,8 @@ Created by **William D'angelo (Furball)**. Free to use, change and share for any
 - Like, boost, bookmark, reply, write, follow; mute, block and report, each confirmed first
 - Speaks from the start, naming buttons and fields as you Tab to them, with sounds too; screen reader users press M to turn the
   voice off
-- A short spoken practice with pretend posts the first time, repeatable from Settings; on a phone it uses taps instead of keys
+- A short spoken practice with pretend posts the first time, repeatable from Settings
+- On a phone or tablet, swipe reading with the iPhone app's gestures
 - Works by keyboard and screen reader
 - Dark and light, text up to double size, Atkinson Hyperlegible, no moving parts
 
@@ -44,6 +45,24 @@ every post has its own buttons. Single-key shortcuts (which can be turned off in
 | / | Search |
 | Escape | Stop speaking, or go back |
 | ? | List of shortcuts |
+
+## On a phone or tablet
+
+While Voxodon's voice is on, one post fills the screen:
+
+| Gesture | Does |
+| --- | --- |
+| Swipe up / down | Next / previous post, action or menu item |
+| Swipe right / left | Post, actions, menu, and back |
+| Double tap, or the button at the bottom | Like, or do what's chosen |
+| Touch and hold | Reply |
+| Tap | Say it again |
+| Two-finger double tap | Auto reading on or off (also in the menu) |
+| Two-finger swipe right | Back |
+
+A screen reader keeps swipes for itself, so **Use the normal page** is the first thing on the
+screen, and turning Voxodon's voice off leaves swipe reading too. It can also be turned off in
+Settings. Pinch zoom doesn't work on the swipe screen; text size in Settings does.
 
 ## Private by design
 
@@ -110,6 +129,8 @@ With people who use them every day:
 - The built-in voice and sounds on Windows, Android and iPhone
 - Tabbing with the built-in voice in Safari (which may need Option+Tab) and Firefox
 - Adding it to an iPhone Home Screen or installing it, then signing in from there
+- Swipe reading on real iPhones, iPads and Android phones: two-finger gestures, swipes near the
+  screen edge, and long posts at large text sizes
 
 ## License
 

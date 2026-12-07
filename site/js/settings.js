@@ -18,6 +18,8 @@ export const defaults = {
   textSize: 100,
   shortcuts: true,
   photos: true,
+  // Swipe reading, on phones and tablets while Voxodon's voice is on.
+  gestures: true,
 };
 
 function load() {

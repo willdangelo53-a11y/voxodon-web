@@ -10,6 +10,7 @@ import { settings } from './settings.js';
 /** [frequency in Hz, seconds] per note; 0 Hz is a short rest. */
 export const SOUNDS = {
   next: [[880, 0.035]], previous: [[698, 0.035]], edge: [[196, 0.09]], item: [[1175, 0.025]],
+  toPost: [[659, 0.04], [523, 0.05]], toActions: [[523, 0.04], [659, 0.05]], toMenu: [[523, 0.04], [784, 0.05]],
   open: [[659, 0.04], [523, 0.05]], dialog: [[523, 0.04], [659, 0.05]], back: [[784, 0.04], [587, 0.05]],
   boostedPost: [[659, 0.03], [988, 0.04]], reply: [[784, 0.03], [659, 0.03], [784, 0.04]],
   warning: [[330, 0.05], [0, 0.03], [330, 0.06]], media: [[1319, 0.06]], link: [[1047, 0.035], [784, 0.045]],

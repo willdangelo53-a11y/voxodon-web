@@ -77,7 +77,12 @@ export function readAloud(article, item, app, done) {
   const parts = [...article.querySelectorAll('[data-line]')];
   speak(script.lines.map((l, i) => ({
     ...l,
-    onStart: () => parts.forEach((p, j) => p.classList.toggle('speaking', i === j)),
+    onStart: () => {
+      parts.forEach((p, j) => p.classList.toggle('speaking', i === j));
+      // The swipe screen can't be scrolled by hand, so it follows the voice.
+      const card = article.classList.contains('swipe-card') ? article : null;
+      if (card && parts[i]) card.scrollTop = parts[i].offsetTop - 8;
+    },
   })), () => {
     parts.forEach((p) => p.classList.remove('speaking'));
     done?.();

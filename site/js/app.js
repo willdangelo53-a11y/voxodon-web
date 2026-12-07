@@ -11,6 +11,7 @@ import { el, outside, announce, failed, dialog, uid, describe, CONTROLS, touch }
 import { article, redraw, change, reveal, readAloud, scriptFor, keyOf, accountOf, nameOf } from './posts.js';
 import { compose } from './compose.js';
 import { showPractice, PRACTICED, PRACTICE_KEYS } from './practice.js';
+import { swiping, openSwipeScreen, closeSwipeScreen, swipeScreenOpen } from './gestures.js';
 
 const KOFI = 'https://ko-fi.com/furball93878';
 const SEEN = 'voxodon.lastSeenNotification';
@@ -34,6 +35,7 @@ let auto = false;
 let unread = 0;
 let movedWithin = false; // whether Back stays inside Voxodon
 let practice = null; // the tutorial, while it is on screen
+let swiped = false; // whether the swipe screen has explained itself since the page loaded
 
 // ---- Getting around ----------------------------------------------------------
 
@@ -64,6 +66,7 @@ async function show() {
   stopAuto(false);
   voice.stop();
   document.querySelectorAll('dialog').forEach((d) => d.remove());
+  closeSwipeScreen();
   practice?.end();
   practice = null;
   const screen = parseRoute();
@@ -77,8 +80,13 @@ async function show() {
   if (screen.name === 'settings') return showSettings();
   if (screen.name === 'help') return showHelp();
   if (screen.name === 'practice') {
-    practice = showPractice(main, { finish: finishPractice, voiceButton });
+    const swipe = swiping();
+    practice = showPractice(main, { finish: finishPractice, voiceButton, swipe });
     state = { items: practice.items, end: true, focus: null };
+    if (swipe) {
+      openSwipeScreen(main, swipeHooks);
+      practice.begin();
+    }
     return undefined;
   }
   if (screen.name === 'lookup') {
@@ -173,7 +181,9 @@ function render(screen, focusKey) {
   const empty = state.items.length ? null : el('p', {}, screen.name === 'notifications' ? 'No notifications yet.' : 'Nothing here yet.');
   const tools = el('div', { class: 'row' },
     ['home', 'notifications', 'tag'].includes(screen.name)
-      ? el('button', { type: 'button', onclick: () => refresh() }, 'Check for new ones') : null);
+      ? el('button', { type: 'button', onclick: () => refresh() }, 'Check for new ones') : null,
+    touch() && settings.voice && !settings.gestures
+      ? el('button', { type: 'button', onclick: () => { set('gestures', true); refresh(); } }, 'Swipe reading') : null);
   const more = state.end ? null : el('button', { type: 'button', id: 'more', onclick: () => loadMore() }, 'Load older');
   const heading = frame(screen, tools, empty, list, more);
 
@@ -188,7 +198,11 @@ function render(screen, focusKey) {
   const total = state.items.length;
   const said = `${titleOf(screen)}. ${total === 0 ? 'Nothing here yet.' : total === 1 ? '1 item.' : `${total} items.`}`;
   if (!target) announce(said, { aloud: false });
-  if (settings.voice) {
+  if (swiping()) {
+    const hint = swiped ? '' : ' Swipe up for the next post. Swipe right for what you can do with it.';
+    swiped = true;
+    openSwipeScreen(main, swipeHooks, { focus: focusKey, intro: `${said}${hint}` });
+  } else if (settings.voice) {
     const first = target ?? list.firstElementChild;
     voice.speak([{ text: said }], () => first && readAloud(first, first.item, app));
   }
@@ -295,6 +309,7 @@ function toggleVoice() {
   stopAuto(false);
   voice.stop();
   set('voice', !settings.voice);
+  if (!settings.voice) closeSwipeScreen();
   cache.clear();
   document.querySelectorAll('[data-voice]').forEach((b) => { b.textContent = voiceLabel(); });
   document.getElementById('voice-settings')?.replaceWith(voiceSettings());
@@ -307,10 +322,48 @@ const voiceButton = () => el('button', { type: 'button', 'data-voice': true, onc
 function finishPractice() {
   stopAuto(false);
   voice.stop();
+  closeSwipeScreen();
   try { localStorage.setItem(PRACTICED, 'yes'); } catch { /* private browsing */ }
   play('autoOn');
   location.replace('#/home');
 }
+
+// ---- Swipe reading -----------------------------------------------------------
+
+function back() {
+  if (app.screen.name === 'home' || app.screen.name === 'practice') { play('edge'); return; }
+  play('back');
+  if (movedWithin) history.back(); else go('#/home');
+}
+
+const swipeHooks = {
+  loadMore: () => loadMore(),
+  focus: (key) => { state.focus = key; },
+  back,
+  leave() {
+    voice.stop();
+    set('gestures', false);
+    show();
+    announce('This is the normal page. You can turn swipe reading back on in Settings.');
+  },
+  menu({ auto: reading, toggleAuto: toggle }) {
+    const item = (label, run) => ({ label, run });
+    if (app.screen.name === 'practice') {
+      return [item('Finish practice and go to your timeline', finishPractice), item('Hear the instruction again', () => practice?.say())];
+    }
+    return [
+      app.screen.name === 'home' ? null : item('Back', back),
+      item('Home', () => go('#/home')),
+      item(unread ? `Notifications, ${unread} new` : 'Notifications', () => go('#/notifications')),
+      item('Write a post', () => compose(app)),
+      item('Search', () => go('#/search')),
+      app.me ? item('Your profile', () => go(`#/profile/${encodeURIComponent(app.me.id)}`)) : null,
+      item(reading ? 'Auto reading is on. Turn it off' : 'Auto reading. Reads post after post for you', toggle),
+      ['home', 'notifications', 'tag'].includes(app.screen.name) ? item('Check for new ones', refresh) : null,
+      item('Settings', () => go('#/settings')),
+    ].filter(Boolean);
+  },
+};
 
 // ---- Auto reading ------------------------------------------------------------
 
@@ -413,6 +466,10 @@ let waitingForG = 0;
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !app.session) voice.stop(); // hush the welcome
   if (event.defaultPrevented || !app.session || document.querySelector('dialog[open]')) return;
+  if (swipeScreenOpen()) { // an iPad with a keyboard: Escape returns to the page, where keys work
+    if (event.key === 'Escape') swipeHooks.leave();
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const target = event.target;
   const typing = target.closest?.('input, textarea, select, [contenteditable]');
@@ -421,10 +478,7 @@ document.addEventListener('keydown', (event) => {
     if (typing) { target.blur(); return; }
     if (auto) stopAuto(true);
     else if (globalThis.speechSynthesis?.speaking) voice.stop();
-    else if (app.screen.name !== 'home' && app.screen.name !== 'practice') {
-      play('back');
-      if (movedWithin) history.back(); else go('#/home');
-    }
+    else if (app.screen.name !== 'home' && app.screen.name !== 'practice') back();
     return;
   }
   const practicing = app.screen.name === 'practice';
@@ -559,6 +613,8 @@ function showSettings() {
     el('fieldset', {}, el('legend', {}, 'Appearance'),
       select('Colors', 'theme', [['auto', 'Match this device'], ['dark', 'Dark'], ['light', 'Light']]),
       select('Text size', 'textSize', [['100', 'Normal'], ['125', 'Large'], ['150', 'Larger'], ['175', 'Very large'], ['200', 'Largest']], Number)),
+    touch() ? el('fieldset', {}, el('legend', {}, 'Swiping'),
+      checkbox('Swipe reading', 'gestures', "One post fills the screen. Swipe up or down to move, swipe right for actions and the menu, double tap to like. It needs Voxodon's voice, and a screen reader keeps swipes for itself.")) : null,
     el('fieldset', {}, el('legend', {}, 'Keyboard'),
       checkbox('Single-key shortcuts', 'shortcuts', 'Turn off if they get in the way of your screen reader or voice control.')),
     el('p', {}, el('button', { type: 'button', onclick: () => go('#/practice') }, 'Practice again')),
@@ -581,6 +637,7 @@ function showHelp() {
 // ---- Signing in and out ------------------------------------------------------
 
 function showSignIn(message) {
+  closeSwipeScreen();
   document.title = 'Voxodon - Mastodon, read to you';
   drawNav();
   const server = el('input', { type: 'text', id: 'server', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', inputmode: 'url', 'aria-describedby': 'server-help' });

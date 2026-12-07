@@ -15,7 +15,10 @@ Created by **William D'angelo (Furball)**. Free to use, change and share for any
 - Home, notifications, conversations, profiles, search and hashtags
 - Each post narrated as in the iPhone app, in a simple or detailed style
 - Like, boost, bookmark, reply, write, follow; mute, block and report, each confirmed first
-- Works by keyboard and screen reader; has its own voice and sounds for those not using one
+- Speaks from the start, with its own voice and sounds; screen reader users press M to turn the
+  voice off
+- A short spoken practice with pretend posts the first time, repeatable from Settings
+- Works by keyboard and screen reader
 - Dark and light, text up to double size, Atkinson Hyperlegible, no moving parts
 
 Not yet: photo attachments, editing or deleting posts, voting in polls, generated photo
@@ -34,6 +37,7 @@ every post has its own buttons. Single-key shortcuts (which can be turned off in
 | R, N | Reply, write a post |
 | X, P, O | Show behind a warning, author's profile, open the link |
 | V, A | Read this post aloud, auto reading |
+| M | Voxodon's voice on or off |
 | G then H or N | Home, notifications |
 | / | Search |
 | Escape | Stop speaking, or go back |

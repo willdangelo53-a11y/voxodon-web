@@ -90,6 +90,7 @@ export function readAloud(article, item, app, done) {
 export function article(item, app) {
   const section = el('article', { tabindex: '-1', class: `item ${item.kind}`, 'data-key': keyOf(item) });
   section.item = item;
+  section.app = app;
   draw(section, app);
   return section;
 }
@@ -157,8 +158,9 @@ function actions(section, item, app) {
     return row;
   }
 
+  // In practice only the harmless actions are offered.
   if (post) {
-    button('reply', 'Reply', () => compose(app, { replyTo: post }));
+    if (!app.practice) button('reply', 'Reply', () => compose(app, { replyTo: post }));
     toggle('favourite', 'Like', post.favourited, () => change(section, app, 'favourite'));
     if (post.visibility !== 'private' && post.visibility !== 'direct') {
       toggle('boost', 'Boost', post.reblogged, () => change(section, app, 'boost'));
@@ -172,11 +174,11 @@ function actions(section, item, app) {
     if (address && /^https?:\/\//i.test(address)) {
       row.append(outside(address, `Open the link to ${Speech.host(address)}`, { class: 'button', 'data-action': 'link' }));
     }
-    link('thread', post.replies_count > 0 ? 'Hear the replies' : 'Open conversation', `#/thread/${encodeURIComponent(post.id)}`);
+    if (!app.practice) link('thread', post.replies_count > 0 ? 'Hear the replies' : 'Open conversation', `#/thread/${encodeURIComponent(post.id)}`);
   }
 
   if (item.kind === 'note' && !post) link('profile', `Go to ${nameOf(item.note.account)}'s profile`, `#/profile/${encodeURIComponent(item.note.account.id)}`);
-  if (post) link('profile', `Go to ${nameOf(post.account)}'s profile`, `#/profile/${encodeURIComponent(post.account.id)}`);
+  if (post && !app.practice) link('profile', `Go to ${nameOf(post.account)}'s profile`, `#/profile/${encodeURIComponent(post.account.id)}`);
 
   if (item.kind === 'profile') {
     if (app.screen.name !== 'profile') link('profile', 'Open profile', `#/profile/${encodeURIComponent(account.id)}`);
@@ -186,7 +188,7 @@ function actions(section, item, app) {
     }
   }
 
-  if (account && !mine) {
+  if (account && !mine && !app.practice) {
     const who = nameOf(account);
     const r = item.relationship;
     button('mute', r?.muting ? `Unmute ${who}` : `Mute ${who}`, () => relate(section, app, r?.muting ? 'unmute' : 'mute'));
@@ -196,7 +198,10 @@ function actions(section, item, app) {
 
   button('listen', 'Read it to me', () => {
     if (!settings.voice) announce("Voxodon's voice is off. You can turn it on in Settings.");
-    else readAloud(section, section.item, app);
+    else {
+      readAloud(section, section.item, app);
+      section.dispatchEvent(new CustomEvent('vox:did', { bubbles: true, detail: { what: 'listen', section } }));
+    }
   });
   return row;
 }
@@ -244,6 +249,7 @@ export async function change(section, app, kind) {
   set(!was, Math.max(0, (before.count ?? 0) + (was ? -1 : 1)));
   play(sound);
   announce(said);
+  section.dispatchEvent(new CustomEvent('vox:did', { bubbles: true, detail: { what: kind, section } }));
   try {
     await app.client.change(post.id, verb);
   } catch (error) {

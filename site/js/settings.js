@@ -9,8 +9,9 @@ export const defaults = {
   detail: 'simple',
   sounds: true,
   volume: 0.6,
-  // Off at first: a web page can't tell whether a screen reader is already speaking.
-  voice: false,
+  // On at first, so you can start by listening. A web page can't tell whether a screen reader is
+  // already speaking, so turning it off is one key (M) or one button away.
+  voice: true,
   voiceName: '',
   rate: 1,
   theme: 'auto',

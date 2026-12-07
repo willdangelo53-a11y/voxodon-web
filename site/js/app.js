@@ -10,6 +10,7 @@ import * as voice from './voice.js';
 import { el, outside, announce, failed, dialog, uid } from './ui.js';
 import { article, redraw, change, reveal, readAloud, scriptFor, keyOf, accountOf, nameOf } from './posts.js';
 import { compose } from './compose.js';
+import { showPractice, PRACTICED, PRACTICE_KEYS } from './practice.js';
 
 const KOFI = 'https://ko-fi.com/furball93878';
 const SEEN = 'voxodon.lastSeenNotification';
@@ -32,10 +33,11 @@ let loadID = 0;
 let auto = false;
 let unread = 0;
 let movedWithin = false; // whether Back stays inside Voxodon
+let practice = null; // the tutorial, while it is on screen
 
 // ---- Getting around ----------------------------------------------------------
 
-const TITLES = { home: 'Home', notifications: 'Notifications', thread: 'Conversation', profile: 'Profile', settings: 'Settings', help: 'Keyboard shortcuts', search: 'Search' };
+const TITLES = { home: 'Home', notifications: 'Notifications', thread: 'Conversation', profile: 'Profile', settings: 'Settings', help: 'Keyboard shortcuts', practice: 'Practice', search: 'Search' };
 
 function parseRoute() {
   const [name = 'home', ...rest] = location.hash.replace(/^#\/?/, '').split('/');
@@ -62,6 +64,8 @@ async function show() {
   stopAuto(false);
   voice.stop();
   document.querySelectorAll('dialog').forEach((d) => d.remove());
+  practice?.end();
+  practice = null;
   const screen = parseRoute();
   const moved = screenKey(screen) !== screenKey(app.screen);
   app.screen = screen;
@@ -72,6 +76,11 @@ async function show() {
 
   if (screen.name === 'settings') return showSettings();
   if (screen.name === 'help') return showHelp();
+  if (screen.name === 'practice') {
+    practice = showPractice(main, { finish: finishPractice, voiceButton });
+    state = { items: practice.items, end: true, focus: null };
+    return undefined;
+  }
   if (screen.name === 'lookup') {
     try {
       const account = await app.client.lookup(screen.arg);
@@ -245,7 +254,7 @@ function removeBy(accountID) {
 }
 
 function drawNav() {
-  if (!app.session) { nav.replaceChildren(); return; }
+  if (!app.session || app.screen.name === 'practice') { nav.replaceChildren(); return; }
   const here = app.screen.name;
   const item = (name, label) => el('li', {}, el('a', { href: `#/${name}`, 'aria-current': here === name ? 'page' : undefined }, label));
   nav.replaceChildren(el('ul', {},
@@ -275,6 +284,34 @@ function searchForm(query) {
   el('div', { class: 'row' }, input, el('button', { type: 'submit' }, 'Search')));
 }
 
+const did = (what, section) => main.dispatchEvent(new CustomEvent('vox:did', { detail: { what, section } }));
+
+// ---- The voice, and the tutorial ---------------------------------------------
+
+// The M key only works once you're signed in (before that you're typing).
+const voiceLabel = () => `Turn Voxodon's voice ${settings.voice ? 'off' : 'on'}${app.session ? ' (M)' : ''}`;
+
+function toggleVoice() {
+  stopAuto(false);
+  voice.stop();
+  set('voice', !settings.voice);
+  cache.clear();
+  document.querySelectorAll('[data-voice]').forEach((b) => { b.textContent = voiceLabel(); });
+  document.getElementById('voice-settings')?.replaceWith(voiceSettings());
+  play(settings.voice ? 'autoOn' : 'autoOff');
+  announce(settings.voice ? "Voxodon's voice is on." : "Voxodon's voice is off.");
+}
+
+const voiceButton = () => el('button', { type: 'button', 'data-voice': true, onclick: toggleVoice }, voiceLabel());
+
+function finishPractice() {
+  stopAuto(false);
+  voice.stop();
+  try { localStorage.setItem(PRACTICED, 'yes'); } catch { /* private browsing */ }
+  play('autoOn');
+  location.replace('#/home');
+}
+
 // ---- Auto reading ------------------------------------------------------------
 
 function toggleAuto() {
@@ -293,7 +330,7 @@ function toggleAuto() {
 function autoRead(section) {
   if (!auto) return;
   focusArticle(section, false);
-  readAloud(section, section.item, app, async () => {
+  readAloud(section, section.item, section.app, async () => {
     if (!auto) return;
     let next = section.nextElementSibling;
     if (!next && (await loadMore())) next = section.nextElementSibling;
@@ -304,6 +341,7 @@ function autoRead(section) {
       auto = false;
       play('autoOff');
       voice.speak([{ text: "That's everything for now. Auto reading off." }]);
+      did('autoOff');
     }
   });
 }
@@ -315,6 +353,7 @@ function stopAuto(say) {
   if (say) {
     play('autoOff');
     announce('Auto reading off.');
+    did('autoOff');
   }
 }
 
@@ -354,7 +393,8 @@ async function step(delta) {
     return;
   }
   focusArticle(all[index]);
-  if (settings.voice) readAloud(all[index], all[index].item, app);
+  if (settings.voice) readAloud(all[index], all[index].item, all[index].app);
+  did(delta > 0 ? 'next' : 'previous', all[index]);
   if (index >= all.length - 3) loadMore();
 }
 
@@ -364,13 +404,14 @@ export const SHORTCUTS = [
   ['J', 'Next post'], ['K', 'Previous post'], ['Enter', 'Open the conversation (when a post is selected)'],
   ['F', 'Like, or unlike'], ['B', 'Boost, or undo'], ['D', 'Bookmark, or remove it'], ['R', 'Reply'], ['N', 'Write a post'],
   ['X', 'Show what is behind a warning'], ['P', "Go to the author's profile"], ['O', 'Open the link'],
-  ['V', 'Read this post aloud'], ['A', 'Auto reading on or off'], ['G then H', 'Home'], ['G then N', 'Notifications'],
+  ['V', 'Read this post aloud'], ['A', 'Auto reading on or off'], ['M', "Voxodon's voice on or off"], ['G then H', 'Home'], ['G then N', 'Notifications'],
   ['/', 'Search'], ['Escape', 'Stop speaking, or go back'], ['?', 'This list'],
 ];
 
 let waitingForG = 0;
 
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !app.session) voice.stop(); // hush the welcome
   if (event.defaultPrevented || !app.session || document.querySelector('dialog[open]')) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const target = event.target;
@@ -380,16 +421,18 @@ document.addEventListener('keydown', (event) => {
     if (typing) { target.blur(); return; }
     if (auto) stopAuto(true);
     else if (globalThis.speechSynthesis?.speaking) voice.stop();
-    else if (app.screen.name !== 'home') {
+    else if (app.screen.name !== 'home' && app.screen.name !== 'practice') {
       play('back');
       if (movedWithin) history.back(); else go('#/home');
     }
     return;
   }
-  if (!settings.shortcuts || typing) return;
+  const practicing = app.screen.name === 'practice';
+  if ((!settings.shortcuts && !practicing) || typing) return;
 
   const section = currentArticle();
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (practicing && !PRACTICE_KEYS.includes(key)) return; // the tutorial looks after the rest
   if (waitingForG && Date.now() - waitingForG < 1500 && (key === 'h' || key === 'n')) {
     waitingForG = 0;
     event.preventDefault();
@@ -398,7 +441,7 @@ document.addEventListener('keydown', (event) => {
   }
   waitingForG = 0;
 
-  const onPost = (kind) => { if (section) change(section, app, kind); else play('edge'); };
+  const onPost = (kind) => { if (section) change(section, section.app, kind); else play('edge'); };
   const actions = {
     j: () => step(1),
     k: () => step(-1),
@@ -412,6 +455,7 @@ document.addEventListener('keydown', (event) => {
     o: () => press(section, 'link'),
     v: () => press(section, 'listen'),
     a: () => toggleAuto(),
+    m: () => toggleVoice(),
     g: () => { waitingForG = Date.now(); },
     '/': () => { go('#/search'); setTimeout(() => main.querySelector('input[type="search"]')?.focus(), 0); },
     '?': () => go('#/help'),
@@ -464,7 +508,7 @@ function select(label, name, options, convert = (v) => v) {
 function voiceSettings() {
   const list = voice.voices();
   const box = el('fieldset', { id: 'voice-settings' }, el('legend', {}, "Voxodon's own voice"));
-  box.append(el('p', {}, 'For listening without a screen reader. Leave it off if you use one, so they do not talk over each other.'));
+  box.append(el('p', {}, 'Voxodon speaks unless you turn it off. If you use a screen reader, turn it off here or press M, so they do not talk over each other.'));
   if (!list.length) {
     box.append(el('p', {}, 'This browser has no voice that works entirely on your device, so Voxodon stays quiet.'));
     return box;
@@ -495,6 +539,7 @@ function showSettings() {
       select('Text size', 'textSize', [['100', 'Normal'], ['125', 'Large'], ['150', 'Larger'], ['175', 'Very large'], ['200', 'Largest']], Number)),
     el('fieldset', {}, el('legend', {}, 'Keyboard'),
       checkbox('Single-key shortcuts', 'shortcuts', 'Turn off if they get in the way of your screen reader or voice control.')),
+    el('p', {}, el('button', { type: 'button', onclick: () => go('#/practice') }, 'Practice again')),
     el('fieldset', {}, el('legend', {}, 'Account'),
       el('p', {}, `Signed in as ${app.me ? `@${app.me.acct} on ` : 'on '}${app.session.host}.`),
       el('button', { type: 'button', onclick: signOut }, 'Sign out')),
@@ -532,8 +577,9 @@ function showSignIn(message) {
       }
       button.disabled = true;
       problem.textContent = '';
-      announce(`Next, the sign-in page of ${host} opens. It asks for your email and password, then asks you to allow Voxodon.`);
+      announce(`Next, the sign-in page of ${host} opens. It asks for your email and password, then asks you to allow Voxodon. Voxodon can't speak on that page. When you come back, press Enter.`);
       try {
+        await heard(); // let the warning finish before the page changes
         await api.beginSignIn(host, stay.checked);
       } catch (error) {
         button.disabled = false;
@@ -554,10 +600,25 @@ function showSignIn(message) {
   main.replaceChildren(
     heading,
     el('p', {}, 'Mastodon, read to you like a friend would. Made for blind and low-vision people.'),
+    el('p', {}, voiceButton()),
     form,
     el('p', {}, 'You sign in on your own server’s page. Voxodon never sees your password, and there is no Voxodon server: your posts go only between this browser and yours.'),
     voiceSettings(),
     el('p', {}, el('a', { href: './privacy.html' }, 'Privacy'), ' · ', outside(KOFI, 'Support Voxodon on Ko-fi')));
+  if (settings.voice) {
+    server.focus();
+    voice.speak([{ text: "Welcome to Voxodon. I read Mastodon to you. If you use a screen reader, press Shift Tab, then Enter, to turn my voice off. Otherwise, type your server's name, such as mastodon dot social, and press Enter." }]);
+  }
+}
+
+// Waits for the voice to finish, but never long.
+async function heard() {
+  if (!voice.on()) return;
+  const until = Date.now() + 15000;
+  const pause = () => new Promise((done) => setTimeout(done, 250));
+  await pause();
+  await pause();
+  while (globalThis.speechSynthesis?.speaking && Date.now() < until) await pause();
 }
 
 async function signOut() {
@@ -587,7 +648,7 @@ function expired(error) {
 // ---- Starting ----------------------------------------------------------------
 
 async function watchNotifications() {
-  if (!app.client || document.hidden || app.screen.name === 'notifications') return;
+  if (!app.client || document.hidden || ['notifications', 'practice'].includes(app.screen.name)) return;
   try {
     const notes = await app.client.notifications();
     const seen = localStorage.getItem(SEEN);
@@ -618,6 +679,7 @@ async function start(session) {
   app.client.instance()
     .then((info) => { app.maxCharacters = info.configuration?.statuses?.max_characters ?? 500; })
     .catch(() => {});
+  if (!localStorage.getItem(PRACTICED)) history.replaceState(null, '', '#/practice');
   await show();
   watchNotifications();
 }

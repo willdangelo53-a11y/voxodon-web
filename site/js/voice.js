@@ -1,7 +1,7 @@
 // Voxodon Web. Copyright (c) 2026 William D'angelo (Furball).
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0. See LICENSE.md and NOTICE.
 
-// Voxodon's own voice, for people not using a screen reader. Only voices the browser says are on
+// Voxodon's own voice, on unless turned off (people with a screen reader turn it off). Only voices the browser says are on
 // this device are ever used, so no words are sent away to be spoken.
 
 import { settings } from './settings.js';
@@ -54,8 +54,23 @@ let current = null; // keeps the utterance alive until it ends
 
 export const available = () => voices().length > 0;
 
+export const on = () => settings.voice && available();
+
+// Browsers stay silent until a key press or click, so what should be said waits for the first one.
+const locked = () => Boolean(navigator.userActivation && !navigator.userActivation.hasBeenActive);
+let waiting = null;
+
+function unlock() {
+  if (!waiting || locked()) return;
+  const [lines, done] = waiting;
+  waiting = null;
+  speak(lines, done);
+}
+for (const type of ['keydown', 'pointerup', 'click']) globalThis.addEventListener?.(type, unlock, true);
+
 export function stop() {
   run += 1;
+  waiting = null;
   synth?.cancel();
 }
 
@@ -65,7 +80,9 @@ export function stop() {
  */
 export function speak(lines, done) {
   stop();
-  if (!settings.voice || !available()) return;
+  if (!settings.voice) return;
+  if (locked()) { waiting = [lines, done]; return; }
+  if (!available()) return;
   const mine = run;
   const queue = lines.flatMap((l) => sentences(l.text, l.language).map((text, i) => ({ ...l, text, first: i === 0 })));
   const next = () => {

@@ -15,7 +15,7 @@ const SITE = fileURLToPath(new URL('../site/', import.meta.url));
 const PORT = Number(process.env.PORT || process.argv[2] || 8098);
 const htaccess = await readFile(join(SITE, '.htaccess'), 'utf8');
 const CSP = htaccess.match(/Content-Security-Policy "([^"]+)"/)[1];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
 const person = (id, username, display_name, host) => ({

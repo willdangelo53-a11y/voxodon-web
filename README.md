@@ -86,6 +86,9 @@ http://127.0.0.1:8098 and sign in to the server `127.0.0.1:8098`.
 The narration in `site/js/narrator.js` is a port of the iPhone app's, and `test/` carries its
 checks over. The one difference: a post's language comes only from Mastodon's language tag.
 
+The icons are drawn by `python3 tools/make-icons.py` (needs Pillow), from the same shapes as the
+iPhone app's icon.
+
 ## Still to test
 
 With people who use them every day:
@@ -96,6 +99,7 @@ With people who use them every day:
 - Voice Control, Windows high contrast, and screen magnifiers
 - Sign-in pages of several servers, including two-factor codes
 - The built-in voice and sounds on Windows, Android and iPhone
+- Adding it to an iPhone Home Screen or installing it, then signing in from there
 
 ## License
 

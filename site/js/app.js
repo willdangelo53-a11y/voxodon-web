@@ -528,7 +528,7 @@ function showSettings() {
   const heading = frame(app.screen,
     el('fieldset', {}, el('legend', {}, 'Reading'),
       select('How much to say', 'detail', [['simple', 'Simple: the essentials'], ['detailed', 'Detailed: full names, every hashtag, all counts']]),
-      checkbox('Show photos', 'photos', 'Their descriptions are always read, whether or not they are shown.')),
+      checkbox('Show photos', 'photos', 'Their descriptions are always read, whether or not they are shown. A photo with no description can only be tried with your screen reader while it is shown.')),
     voiceSettings(),
     el('fieldset', {}, el('legend', {}, 'Sounds'),
       checkbox('Play sounds', 'sounds'),

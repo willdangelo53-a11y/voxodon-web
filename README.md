@@ -14,6 +14,8 @@ Created by **William D'angelo (Furball)**. Free to use, change and share for any
 - Sign in to any Mastodon server, on its own sign-in page
 - Home, notifications, conversations, profiles, search and hashtags
 - Each post narrated as in the iPhone app, in a simple or detailed style
+- Photos are described only with their poster's words; undescribed ones stay reachable so your
+  screen reader's own image recognition can try them
 - Like, boost, bookmark, reply, write, follow; mute, block and report, each confirmed first
 - Speaks from the start, with its own voice and sounds; screen reader users press M to turn the
   voice off
@@ -100,6 +102,7 @@ With people who use them every day:
 - NVDA and JAWS on Windows (Chrome, Edge, Firefox): heading navigation, announcements after
   actions, dialogs, and how shortcuts behave in browse and focus modes
 - VoiceOver on Mac (Safari) and on iPhone: the headings rotor, announcements, dialogs
+- Whether each screen reader's image recognition can reach and describe an undescribed photo
 - Voice Control, Windows high contrast, and screen magnifiers
 - Sign-in pages of several servers, including two-factor codes
 - The built-in voice and sounds on Windows, Android and iPhone

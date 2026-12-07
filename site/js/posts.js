@@ -118,8 +118,9 @@ function draw(section, app) {
   );
 }
 
-// The words above already describe each picture, so the picture itself is hidden from screen
-// readers; it's there for people with some sight.
+// A picture its poster described is already described in words above, so the picture itself is
+// hidden from screen readers; it's there for people with some sight. One with no description stays
+// reachable, so a screen reader's own image recognition can have a try. Voxodon guesses nothing.
 function pictures(item) {
   const post = statusOf(item);
   if (!post || !settings.photos || !post.media_attachments?.length) return [];
@@ -133,7 +134,7 @@ function pictures(item) {
     const kind = { image: 'photo', video: 'video', gifv: 'GIF', audio: 'audio' }[m.type] ?? 'attachment';
     const number = post.media_attachments.length > 1 ? ` ${i + 1}` : '';
     return el('figure', {},
-      preview && m.type !== 'audio' ? el('img', { src: preview, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
+      preview && m.type !== 'audio' ? el('img', { src: preview, alt: m.description?.trim() ? '' : `${Speech.capitalizedFirst(kind)}${number} with no description`, loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
       el('figcaption', {}, outside(full ?? preview, `Open ${kind}${number}`)));
   }).filter(Boolean);
   return shownMedia.length ? [el('div', { class: 'media-row' }, ...shownMedia)] : [];

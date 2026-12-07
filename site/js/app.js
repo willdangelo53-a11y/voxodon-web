@@ -7,7 +7,7 @@ import * as api from './api.js';
 import { settings, set, apply } from './settings.js';
 import { play, CUES } from './sounds.js';
 import * as voice from './voice.js';
-import { el, outside, announce, failed, dialog, uid } from './ui.js';
+import { el, outside, announce, failed, dialog, uid, describe, CONTROLS } from './ui.js';
 import { article, redraw, change, reveal, readAloud, scriptFor, keyOf, accountOf, nameOf } from './posts.js';
 import { compose } from './compose.js';
 import { showPractice, PRACTICED, PRACTICE_KEYS } from './practice.js';
@@ -489,6 +489,28 @@ main.addEventListener('click', () => stopAuto(false));
 main.addEventListener('focusin', (event) => {
   const section = event.target.closest('article');
   if (section) state.focus = section.dataset.key;
+});
+
+// ---- Saying what you're on ---------------------------------------------------
+
+// With Voxodon's voice, Tab says each button, link and field as you reach it. Only Tab: focus that
+// Voxodon moves itself is already announced.
+let tabbedAt = 0;
+document.addEventListener('keydown', (event) => { if (event.key === 'Tab') tabbedAt = Date.now(); }, true);
+
+function sayControl(control) {
+  if (!settings.voice || voice.justBegan()) return;
+  stopAuto(false);
+  voice.speak([{ text: describe(control) }]);
+}
+
+document.addEventListener('focusin', (event) => {
+  if (Date.now() - tabbedAt < 300 && event.target.matches(CONTROLS)) sayControl(event.target);
+});
+
+// Ticking a box or choosing from a list says the new setting.
+document.addEventListener('change', (event) => {
+  if (event.target.matches('input[type="checkbox"], input[type="radio"], select')) sayControl(event.target);
 });
 
 // ---- Settings and help -------------------------------------------------------

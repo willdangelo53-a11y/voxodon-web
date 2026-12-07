@@ -17,7 +17,7 @@ Created by **William D'angelo (Furball)**. Free to use, change and share for any
 - Photos are described only with their poster's words; undescribed ones stay reachable so your
   screen reader's own image recognition can try them
 - Like, boost, bookmark, reply, write, follow; mute, block and report, each confirmed first
-- Speaks from the start, with its own voice and sounds; screen reader users press M to turn the
+- Speaks from the start, naming buttons and fields as you Tab to them, with sounds too; screen reader users press M to turn the
   voice off
 - A short spoken practice with pretend posts the first time, repeatable from Settings
 - Works by keyboard and screen reader
@@ -108,6 +108,7 @@ With people who use them every day:
 - Voice Control, Windows high contrast, and screen magnifiers
 - Sign-in pages of several servers, including two-factor codes
 - The built-in voice and sounds on Windows, Android and iPhone
+- Tabbing with the built-in voice in Safari (which may need Option+Tab) and Firefox
 - Adding it to an iPhone Home Screen or installing it, then signing in from there
 
 ## License

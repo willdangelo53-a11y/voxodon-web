@@ -59,9 +59,14 @@ export const on = () => settings.voice && available();
 // Browsers stay silent until a key press or click, so what should be said waits for the first one.
 const locked = () => Boolean(navigator.userActivation && !navigator.userActivation.hasBeenActive);
 let waiting = null;
+let unlockedAt = 0;
+
+/** True just after the first key press let out something that had been waiting to be said. */
+export const justBegan = () => Date.now() - unlockedAt < 500;
 
 function unlock() {
   if (!waiting || locked()) return;
+  unlockedAt = Date.now();
   const [lines, done] = waiting;
   waiting = null;
   speak(lines, done);

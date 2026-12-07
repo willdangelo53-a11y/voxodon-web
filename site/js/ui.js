@@ -41,6 +41,30 @@ export function announce(text, { urgent = false, aloud = true } = {}) {
   if (aloud && settings.voice) speak([{ text }]);
 }
 
+const words = (node) => {
+  if (!node) return '';
+  const copy = node.cloneNode(true);
+  copy.querySelectorAll('[aria-hidden="true"], select, option').forEach((n) => n.remove());
+  return copy.textContent.replace(/\s+/g, ' ').trim();
+};
+
+/** What a control is, as a person would say it: its name, what kind it is, and how it is set. */
+export function describe(control) {
+  const label = words(control.labels?.[0]);
+  const type = control.type;
+  if (control.tagName === 'A') return `${words(control)}, link${control.getAttribute('aria-current') ? ', current page' : ''}.`;
+  if (control.tagName === 'BUTTON') {
+    const pressed = control.getAttribute('aria-pressed');
+    return `${words(control)}, button${pressed ? `, ${pressed === 'true' ? 'on' : 'off'}` : ''}.`;
+  }
+  if (control.tagName === 'SELECT') return `${label}, list, set to ${control.selectedOptions[0]?.textContent ?? 'nothing'}.`;
+  if (type === 'checkbox') return `${label}, checkbox, ${control.checked ? 'checked' : 'not checked'}.`;
+  if (type === 'radio') return `${label}, choice, ${control.checked ? 'selected' : 'not selected'}.`;
+  return `${label}, ${type === 'search' ? 'search field' : 'text field'}.`;
+}
+
+export const CONTROLS = 'a[href], button, input, select, textarea';
+
 export function failed(error) {
   play('failed');
   announce(`That didn't work. ${error.message ?? error}`, { urgent: true });
@@ -84,6 +108,6 @@ export function confirmAction(title, detail, yes, no = 'Cancel') {
           el('button', { type: 'button', class: 'primary', onclick: () => done(true) }, yes)),
       ];
     }, { onDismiss: (close) => { close(); resolve(false); } });
-    if (settings.voice) speak([{ text: `${title} ${detail ?? ''}` }]);
+    if (settings.voice) speak([{ text: `${title} ${detail ?? ''} ${no} is selected. Press Tab for ${yes}.` }]);
   });
 }

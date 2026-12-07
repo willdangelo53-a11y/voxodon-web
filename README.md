@@ -56,6 +56,8 @@ scripts, fonts or widgets.
   HTTPS server, because people choose their own.
 - Only the permissions the features use are asked for, with PKCE where the server supports it.
 - Signing out revokes the token.
+- A tiny service worker (`site/sw.js`) answers the return from sign-in inside the browser, so the
+  one-time code is not sent to the web host. Upload it with the other files.
 - The built-in voice uses only voices the browser reports as on-device.
 
 The sign-in token is kept in the browser's storage, which is only as safe as that browser, its

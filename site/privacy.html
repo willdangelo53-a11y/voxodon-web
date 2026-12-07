@@ -22,13 +22,14 @@
       <li><strong>Your Mastodon server.</strong> Signing in, reading, posting, liking and reporting all go directly from your browser to the server you chose. Its own privacy policy applies.</li>
       <li><strong>Photos and media.</strong> If photos are shown, your browser loads them from your server or wherever it keeps them. You can turn photos off in Settings; their descriptions are still read.</li>
       <li><strong>Links you open.</strong> Nothing is loaded from a linked site, including Ko-fi, until you choose the link.</li>
-      <li><strong>The web host.</strong> Whoever hosts this copy of Voxodon sends you its files, and like any website can see your IP address, your browser type and which files were asked for. It does not receive your posts, your password or your sign-in.</li>
+      <li><strong>The web host.</strong> Whoever hosts this copy of Voxodon sends you its files, and like any website can see your IP address, your browser type and which files were asked for. It does not receive your posts, your password or your sign-in. When your server sends you back after signing in, your browser handles the one-time code itself, so the host does not see it; a browser that blocks this (some private windows) would send the host that already-used-once code.</li>
     </ul>
 
     <h2>What stays in your browser</h2>
     <ul>
       <li>Your sign-in token. With “Stay signed in” it is kept until you sign out; without it, until you close the tab.</li>
       <li>Your settings, which notification you saw last, and whether you have done the practice.</li>
+      <li>A small helper script that handles the return from signing in. It stores nothing.</li>
     </ul>
     <p>Your password is typed only on your own server’s page. Voxodon never sees it.</p>
     <p>Signing out asks your server to cancel the token and removes it from this browser. You can also remove “Voxodon Web” under Authorized apps in your server’s settings. On a shared computer, uncheck “Stay signed in”.</p>

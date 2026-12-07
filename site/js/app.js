@@ -686,6 +686,7 @@ async function start(session) {
 
 async function boot() {
   apply();
+  api.startHelper();
   window.addEventListener('hashchange', () => { movedWithin = true; show(); });
   // Coming back from the server's sign-in page without signing in leaves the button usable.
   window.addEventListener('pageshow', (event) => { if (event.persisted && !app.session) showSignIn(); });

@@ -163,6 +163,7 @@ createServer(async (req, res) => {
     }
     const path = normalize(url.pathname === '/' ? '/index.html' : url.pathname);
     if (path.includes('..') || path.includes('/.')) return send(404, 'text/plain', 'Not found');
+    if (path === '/index.html') log.push({ page: path, sawCode: url.searchParams.has('code') });
     const content = await readFile(join(SITE, path));
     return send(200, TYPES[extname(path)] ?? 'application/octet-stream', content, { 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff' });
   } catch {

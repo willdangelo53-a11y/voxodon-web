@@ -127,6 +127,19 @@ const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 /** Where the server sends you back: this page, without any ?code or #screen. */
 export const redirectURI = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
+// sw.js keeps the sign-in code from reaching the web host. The only script address allowed is it.
+let helper = null;
+
+export function startHelper() {
+  if (!navigator.serviceWorker) return Promise.resolve();
+  helper ??= (async () => {
+    const policy = globalThis.trustedTypes?.createPolicy('voxodon-worker', { createScriptURL: () => './sw.js' });
+    await navigator.serviceWorker.register(policy ? policy.createScriptURL('') : './sw.js');
+    await navigator.serviceWorker.ready;
+  })().catch(() => {}); // some private windows refuse; signing in still works
+  return helper;
+}
+
 async function supportsPKCE(host) {
   try {
     const meta = await request(host, 'GET', '/.well-known/oauth-authorization-server');
@@ -154,6 +167,8 @@ export async function beginSignIn(host, stay) {
     authorize.searchParams.set('code_challenge_method', 'S256');
   }
   sessionStorage.setItem(PENDING, JSON.stringify(pending));
+  // Make sure the helper is ready for the way back, without holding anyone up for long.
+  await Promise.race([startHelper(), new Promise((done) => setTimeout(done, 3000))]);
   location.assign(authorize);
 }
 

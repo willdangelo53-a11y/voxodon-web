@@ -34,8 +34,7 @@ export function play(name) {
   // Browsers only allow sound after a key press or click.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   try {
-    context ??= new AudioContext();
-    if (context.state === 'suspended') context.resume();
+    wake();
     let start = context.currentTime + 0.01;
     for (const [frequency, length] of notes) {
       if (frequency > 0) tone(frequency, start, length);
@@ -43,6 +42,28 @@ export function play(name) {
     }
   } catch { /* no sound on this device */ }
 }
+
+// iPhones also use "interrupted", after a call or leaving the page.
+function wake() {
+  context ??= new AudioContext();
+  if (context.state !== 'running') context.resume()?.catch(() => {});
+}
+
+// iPhones only let sound and speech begin from inside a tap or key press itself, not a moment
+// later, so each one wakes the sounds, and the first one also opens the voice with a silent word.
+let spoke = false;
+function prime() {
+  try {
+    wake();
+    if (!spoke && globalThis.speechSynthesis && !speechSynthesis.speaking) {
+      const word = new SpeechSynthesisUtterance(' ');
+      word.volume = 0;
+      speechSynthesis.speak(word);
+    }
+    spoke = true;
+  } catch { /* no sound on this device */ }
+}
+for (const type of ['touchend', 'click', 'keydown']) globalThis.addEventListener?.(type, prime, true);
 
 // A sine with a little second harmonic for warmth, a fast attack and a gentle fade.
 function tone(frequency, start, length) {

@@ -49,18 +49,24 @@ function wake() {
   if (context.state !== 'running') context.resume()?.catch(() => {});
 }
 
-// iPhones only let sound and speech begin from inside a tap or key press itself, not a moment
-// later, so each one wakes the sounds, and the first one also opens the voice with a silent word.
-let spoke = false;
-function prime() {
+// iPhones only let sound and speech begin from inside a press of a real button or key, not from a
+// swipe and not a moment later. So each press wakes the sounds, and the first one also opens the
+// voice with a silent word.
+let opened = false;
+
+/** True once a button or key has been pressed since the page loaded. */
+export const soundOpened = () => opened;
+
+function prime(event) {
   try {
     wake();
-    if (!spoke && globalThis.speechSynthesis && !speechSynthesis.speaking) {
+    if (event.type === 'touchend' || opened) return;
+    opened = true;
+    if (globalThis.speechSynthesis && !speechSynthesis.speaking) {
       const word = new SpeechSynthesisUtterance(' ');
       word.volume = 0;
       speechSynthesis.speak(word);
     }
-    spoke = true;
   } catch { /* no sound on this device */ }
 }
 for (const type of ['touchend', 'click', 'keydown']) globalThis.addEventListener?.(type, prime, true);

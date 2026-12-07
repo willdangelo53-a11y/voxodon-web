@@ -48,7 +48,9 @@ every post has its own buttons. Single-key shortcuts (which can be turned off in
 
 ## On a phone or tablet
 
-While Voxodon's voice is on, one post fills the screen:
+While Voxodon's voice is on, one post fills the screen. After the page loads, the screen is first
+one big **Tap here to start** button, because a phone stays silent until a button is pressed.
+
 
 | Gesture | Does |
 | --- | --- |

@@ -7,7 +7,7 @@
 // reader keeps swipes for itself, so "Use the normal page" is always the first thing on it.
 
 import { settings } from './settings.js';
-import { play, CUES } from './sounds.js';
+import { play, CUES, soundOpened } from './sounds.js';
 import * as voice from './voice.js';
 import { el, touch, announce } from './ui.js';
 import { readAloud, scriptFor } from './posts.js';
@@ -334,6 +334,28 @@ export function openSwipeScreen(main, hooks, { focus = null, intro = null } = {}
     },
   };
 
-  if (intro) say(intro, () => readCurrent());
+  // After the page loads, an iPhone stays silent until a real button is pressed, so the whole
+  // screen is one until then.
+  const welcome = () => {
+    const words = intro ?? lesson();
+    if (words) say(words, intro ? () => readCurrent() : undefined);
+  };
+  if (soundOpened()) {
+    if (intro) welcome();
+  } else {
+    const start = el('button', { type: 'button', class: 'primary swipe-start' }, 'Tap here to start');
+    start.addEventListener('click', () => {
+      start.remove();
+      surface.hidden = false;
+      doIt.classList.remove('waiting');
+      card.focus({ preventScroll: true });
+      play('autoOn');
+      welcome();
+    });
+    surface.hidden = true;
+    doIt.classList.add('waiting');
+    surface.before(start);
+    start.focus({ preventScroll: true });
+  }
   return { readCurrent, say };
 }
